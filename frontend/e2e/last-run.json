@@ -1,0 +1,118 @@
+{
+  "at": "2026-12-06T16:43:04.607Z",
+  "base": "http://127.0.0.1:4173",
+  "results": [
+    [
+      "PASS",
+      "unauthenticated visit redirects to login"
+    ],
+    [
+      "PASS",
+      "login rejects wrong password with a clear error"
+    ],
+    [
+      "PASS",
+      "registration validates weak passwords (no account created)"
+    ],
+    [
+      "PASS",
+      "registration succeeds (enumeration-safe message)"
+    ],
+    [
+      "PASS",
+      "unverified login has no content access and no trial yet"
+    ],
+    [
+      "PASS",
+      "email verification link starts the 5-day trial"
+    ],
+    [
+      "PASS",
+      "login → dashboard shows trial banner and countdown"
+    ],
+    [
+      "PASS",
+      "rotations list shows all 7 rotations"
+    ],
+    [
+      "PASS",
+      "rotation page lists topics; find a fully authored topic"
+    ],
+    [
+      "PASS",
+      "topic page renders 28 sections, algorithm SVG and tables"
+    ],
+    [
+      "PASS",
+      "PDF download delivers a real PDF"
+    ],
+    [
+      "PASS",
+      "bookmark and mark-complete persist across reload"
+    ],
+    [
+      "PASS",
+      "outline-only topic is honest about missing content"
+    ],
+    [
+      "PASS",
+      "CrCl calculator matches hand calculation (53.7 mL/min)"
+    ],
+    [
+      "PASS",
+      "calculator rejects implausible input with a message"
+    ],
+    [
+      "PASS",
+      "interaction checker: warfarin + ibuprofen → major, with disclaimer"
+    ],
+    [
+      "PASS",
+      "exam: start timed PASCO, answer, submit, see scored review"
+    ],
+    [
+      "PASS",
+      "subscription page: honest about unconfigured Paystack (no fake success)"
+    ],
+    [
+      "PASS",
+      "payment confirm page never shows success from URL params alone"
+    ],
+    [
+      "PASS",
+      "topic can be saved offline and read while offline"
+    ],
+    [
+      "PASS",
+      "offline: non-downloaded premium page is not served from any cache"
+    ],
+    [
+      "PASS",
+      "trial expiry (set in DB) → paywall; subscription, support, history still open"
+    ],
+    [
+      "PASS",
+      "expired user cannot fetch the PDF through the API either"
+    ],
+    [
+      "PASS",
+      "logout clears offline copies"
+    ],
+    [
+      "PASS",
+      "mobile: login + no horizontal overflow on key pages; bottom nav visible"
+    ],
+    [
+      "PASS",
+      "admin (desktop): overview stats, payments page shows honest Paystack status"
+    ],
+    [
+      "PASS",
+      "student cannot open admin area or admin API"
+    ],
+    [
+      "PASS",
+      "no uncaught JS errors during the run"
+    ]
+  ]
+}

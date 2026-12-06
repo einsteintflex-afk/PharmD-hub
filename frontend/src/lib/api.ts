@@ -28,16 +28,21 @@ function deviceId(): string {
   return d;
 }
 
+let networkFailed = false;
+/** True when the last refresh attempt failed because the network was unreachable (as opposed to the session being rejected). */
+export const refreshNetworkFailed = () => networkFailed;
+
 export async function refreshSession(): Promise<boolean> {
   if (!refreshing) {
     refreshing = (async () => {
       try {
+        networkFailed = false;
         const r = await fetch("/api/auth/refresh", { method: "POST", credentials: "same-origin" });
         if (!r.ok) { setToken(null); return false; }
         const j = await r.json();
         setToken(j.access_token);
         return true;
-      } catch { return false; } finally { setTimeout(() => { refreshing = null; }, 0); }
+      } catch { networkFailed = true; return false; } finally { setTimeout(() => { refreshing = null; }, 0); }
     })();
   }
   return refreshing;

@@ -35,6 +35,7 @@ export default defineConfig({
     }),
   ],
   server: { port: 5173, proxy: { "/api": "http://localhost:8000" } },
+  preview: { port: 4173, proxy: { "/api": "http://localhost:8000" } },
   build: { sourcemap: false, chunkSizeWarningLimit: 700 },
   test: { environment: "jsdom", globals: true, setupFiles: ["./src/test-setup.ts"], css: false, include: ["src/**/*.test.{ts,tsx}"] },
 });

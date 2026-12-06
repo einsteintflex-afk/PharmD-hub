@@ -14,6 +14,7 @@ class Settings:
         "DATABASE_URL", "postgresql+psycopg://pharmd:pharmd@localhost:5432/pharmd_dev"))
     jwt_secret: str = field(default_factory=lambda: os.environ.get("JWT_SECRET", ""))
     access_token_minutes: int = field(default_factory=lambda: int(os.environ.get("ACCESS_TOKEN_MINUTES", "15")))
+    refresh_reuse_grace_seconds: int = field(default_factory=lambda: int(os.environ.get("REFRESH_REUSE_GRACE_SECONDS", "10")))
     refresh_token_days: int = field(default_factory=lambda: int(os.environ.get("REFRESH_TOKEN_DAYS", "30")))
     frontend_url: str = field(default_factory=lambda: os.environ.get("FRONTEND_URL", "http://localhost:5173"))
     api_public_url: str = field(default_factory=lambda: os.environ.get("API_PUBLIC_URL", "http://localhost:8000"))

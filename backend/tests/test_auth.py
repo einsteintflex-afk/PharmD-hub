@@ -49,20 +49,39 @@ def test_password_hashed_not_plain(db):
     assert u.password_hash.startswith("$2") and PASSWORD not in u.password_hash
 
 
+def _age_refresh_tokens(db, seconds=60):
+    """Make every stored refresh token look `seconds` older (so the benign-race grace window has elapsed)."""
+    from datetime import timedelta
+    from app.models import RefreshToken
+    for t in db.query(RefreshToken).all():
+        t.created_at = t.created_at - timedelta(seconds=seconds)
+    db.commit()
+
+
 def test_refresh_rotation_logout_and_reuse_detection(client, db):
     make_user(db, "r@example.com")
-    r = client.post("/api/auth/login", json={"email": "r@example.com", "password": PASSWORD})
+    client.post("/api/auth/login", json={"email": "r@example.com", "password": PASSWORD})
     old_cookie = client.cookies.get("pharmd_refresh")
     assert old_cookie
     r2 = client.post("/api/auth/refresh")
     assert r2.status_code == 200 and r2.json()["access_token"]
     new_cookie = client.cookies.get("pharmd_refresh")
     assert new_cookie != old_cookie
-    # replaying the rotated (old) token is treated as theft and revokes the family
+    _age_refresh_tokens(db)  # grace window over: replaying the rotated (old) token is treated as theft
     client.cookies.set("pharmd_refresh", old_cookie, path="/api/auth")
     assert client.post("/api/auth/refresh").status_code == 401
     client.cookies.set("pharmd_refresh", new_cookie, path="/api/auth")
-    assert client.post("/api/auth/refresh").status_code == 401
+    assert client.post("/api/auth/refresh").status_code == 401  # whole family revoked
+
+
+def test_refresh_concurrent_race_within_grace_is_tolerated(client, db):
+    """Two tabs / a reload during an in-flight refresh present the same cookie within seconds: not theft."""
+    make_user(db, "race@example.com")
+    client.post("/api/auth/login", json={"email": "race@example.com", "password": PASSWORD})
+    first = client.cookies.get("pharmd_refresh")
+    assert client.post("/api/auth/refresh").status_code == 200
+    client.cookies.set("pharmd_refresh", first, path="/api/auth")  # same cookie replayed immediately
+    assert client.post("/api/auth/refresh").status_code == 200
 
 
 def test_logout_revokes_session(client, db):

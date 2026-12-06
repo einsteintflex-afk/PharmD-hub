@@ -1,5 +1,5 @@
 import logging
-from datetime import timedelta
+from datetime import timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Header
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -115,6 +115,10 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     return {"access_token": create_access_token(u.id, u.role), "token_type": "bearer", "user": user_out(db, u)}
 
 
+def _aware(d):
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
 @router.post("/refresh", dependencies=[Depends(limit("refresh", 60, 300))])
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
     raw = request.cookies.get(COOKIE)
@@ -123,12 +127,18 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     t = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == sha256(raw)).with_for_update())
     if not t:
         raise HTTPException(401, "Invalid session")
-    if t.revoked:  # reuse of a rotated token => assume theft, kill the family
-        for x in db.scalars(select(RefreshToken).where(RefreshToken.family_id == t.family_id)):
-            x.revoked = True
-        audit(db, t.user_id, "auth.refresh_reuse_detected", "user", t.user_id, request=request)
-        db.commit()
-        raise HTTPException(401, "Session revoked")
+    if t.revoked:
+        # A token that was rotated moments ago is almost always a benign race (two tabs, or a page reload while a refresh was in flight),
+        # so a short grace window is allowed. Any later reuse is treated as theft and the whole token family is revoked.
+        newest = db.scalar(select(RefreshToken).where(RefreshToken.family_id == t.family_id).order_by(RefreshToken.created_at.desc()).limit(1))
+        grace = timedelta(seconds=get_settings().refresh_reuse_grace_seconds)
+        racing = newest is not None and not newest.revoked and t.expires_at >= utcnow() and _aware(newest.created_at) > utcnow() - grace
+        if not racing:
+            for x in db.scalars(select(RefreshToken).where(RefreshToken.family_id == t.family_id)):
+                x.revoked = True
+            audit(db, t.user_id, "auth.refresh_reuse_detected", "user", t.user_id, request=request)
+            db.commit()
+            raise HTTPException(401, "Session revoked")
     if t.expires_at < utcnow():
         raise HTTPException(401, "Session expired")
     u = db.get(User, t.user_id)

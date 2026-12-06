@@ -53,8 +53,10 @@ export async function listOffline(userId: string, now = Date.now()): Promise<Off
 
 export async function removeOffline(userId: string, kind: "topic" | "pdf", slug: string) { await idbDel(`${userId}:${kind}:${slug}`, store); }
 
+/** Wipes downloaded material AND any queued, not-yet-synced operations, so nothing of one user can be applied to the next account on this device. */
 export async function clearOfflineData() {
   for (const k of await idbKeys(store)) await idbDel(k, store);
+  for (const k of await idbKeys(queueStore)) await idbDel(k, queueStore);
 }
 
 // ---------------------------------------------------------------- sync queue (progress and bookmarks)
